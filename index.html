@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CrimeScript AI | Scriptwriter Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #111827;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #b91c1c;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gray-900 text-gray-100 min-h-screen flex flex-col items-center p-8 font-sans"
+  >
+    <header class="text-center mb-12">
+      <h1 class="text-4xl font-bold text-red-500 mb-2 tracking-tighter">
+        CRIMESCRIPT AI
+      </h1>
+      <p class="text-gray-400 font-mono text-sm uppercase tracking-widest">
+        Turning cold cases into cinematic scripts.
+      </p>
+    </header>
+
+    <main
+      class="w-full max-w-2xl bg-gray-800 p-8 rounded-xl shadow-2xl border border-gray-700"
+    >
+      <div class="mb-6">
+        <label
+          class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2"
+          >Case Topic / Title:</label
+        >
+        <input
+          type="text"
+          id="topicInput"
+          placeholder="Ex: The Zodiac Killer's Last Message..."
+          class="w-full p-4 rounded bg-gray-900 border border-gray-700 focus:border-red-600 focus:ring-1 focus:ring-red-600 outline-none transition text-gray-100"
+        />
+      </div>
+
+      <button
+        onclick="generateOutline()"
+        class="w-full bg-red-700 hover:bg-red-600 text-white font-black py-4 rounded-lg transition duration-300 uppercase tracking-tighter shadow-lg"
+      >
+        GENERATE DOSSIER
+      </button>
+
+      <div id="loading" class="hidden mt-6 text-center animate-pulse">
+        <span class="text-red-500 font-mono text-sm italic"
+          >ACCESSING CLASSIFIED DATABASE...</span
+        >
+      </div>
+
+      <div
+        id="resultArea"
+        class="mt-8 hidden p-6 bg-black rounded-lg border border-red-900/30 text-sm leading-relaxed shadow-inner overflow-y-auto max-h-[600px]"
+      ></div>
+    </main>
+
+    <footer
+      class="mt-12 text-gray-600 text-[10px] uppercase tracking-widest font-mono text-center"
+    >
+      &copy; 2026 Developer Portfolio | Bilingual Documentation Enabled<br />
+      Encrypted via Groq Llama 3.1
+    </footer>
+
+    <script>
+      /**
+       * [EN] CORE FUNCTION: Fetches data from Groq AI Cloud.
+       * [ID] FUNGSI UTAMA: Mengambil data dari Groq AI Cloud.
+       */
+      async function generateOutline() {
+        const topic = document.getElementById("topicInput").value;
+        const resultArea = document.getElementById("resultArea");
+        const loading = document.getElementById("loading");
+
+        // [EN] API Configuration | [ID] Konfigurasi API
+        const apiKey = "";
+        const apiURL = "https://api.groq.com/openai/v1/chat/completions";
+
+        // [EN] Basic Validation | [ID] Validasi Dasar
+        if (!topic) {
+          alert("Please enter a case topic!");
+          return;
+        }
+
+        // [EN] Update UI State to Loading | [ID] Ubah Tampilan ke Status Memuat
+        loading.classList.remove("hidden");
+        resultArea.classList.add("hidden");
+        resultArea.innerHTML = "";
+
+        try {
+          // [EN] Executing Fetch Request to AI Server
+          // [ID] Menjalankan Permintaan Fetch ke Server AI
+          const response = await fetch(apiURL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model: "llama-3.1-8b-instant",
+              messages: [
+                {
+                  // [EN] Identity Prompt for AI | [ID] Perintah Identitas untuk AI
+                  role: "system",
+                  content: `You are an elite True Crime Documentary Scriptwriter for Netflix. 
+                                          Your task is to create a high-tension, detailed script outline. 
+                                          Include: [SCENE], [AUDIO], [NARRATION], and [MYSTERY] for each section.`,
+                },
+                {
+                  role: "user",
+                  content: `Create a professional deep-dive script outline for: ${topic}`,
+                },
+              ],
+              temperature: 0.6,
+            }),
+          });
+
+          // [EN] Handle API errors | [ID] Tangani kesalahan API
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error?.message || "Connection Error");
+          }
+
+          const data = await response.json();
+          const aiResult = data.choices[0].message.content;
+
+          loading.classList.add("hidden");
+          resultArea.classList.remove("hidden");
+
+          /**
+           * [EN] TEXT FORMATTING LOGIC: Converts raw text into structured HTML.
+           * [ID] LOGIKA FORMAT TEKS: Mengubah teks mentah menjadi HTML terstruktur.
+           */
+          const formattedHtml = aiResult
+            .split("\n")
+            .map((line) => {
+              if (line.trim() === "") return "<br/>";
+
+              // [EN] Highlight specific script cues | [ID] Soroti instruksi skrip tertentu
+              if (
+                line.includes("[SCENE]") ||
+                line.includes("[AUDIO]") ||
+                line.includes("[NARRATION]") ||
+                line.includes("[MYSTERY]")
+              ) {
+                return `<p class="text-red-500 font-bold mt-2 font-mono text-xs uppercase">${line}</p>`;
+              }
+
+              // [EN] Style headings/titles | [ID] Percantik tampilan judul/header
+              if (line.startsWith("**") || line.startsWith("###")) {
+                return `<h3 class="text-lg text-white font-black mt-8 mb-2 border-l-4 border-red-700 pl-3 uppercase tracking-tight">${line.replace(
+                  /[\*#]/g,
+                  ""
+                )}</h3>`;
+              }
+
+              return `<p class="text-gray-400 mb-1">${line}</p>`;
+            })
+            .join("");
+
+          // [EN] Inject the processed HTML | [ID] Masukkan HTML yang telah diproses
+          resultArea.innerHTML = `
+                    <div class="border-b border-gray-800 pb-4 mb-6">
+                        <h2 class="text-xl font-black text-white tracking-tighter uppercase font-mono tracking-tighter">CASE: ${topic}</h2>
+                        <p class="text-[10px] text-gray-500 font-mono mt-1">STATUS: COMPLETED // SOURCE: LLAMA 3.1</p>
+                    </div>
+                    ${formattedHtml}
+                `;
+        } catch (error) {
+          // [EN] Error reporting | [ID] Laporan kesalahan
+          console.error("Critical Error:", error);
+          alert("Error: " + error.message);
+          loading.classList.add("hidden");
+        }
+      }
+    </script>
+  </body>
+</html>
